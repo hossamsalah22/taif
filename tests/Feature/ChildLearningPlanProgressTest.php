@@ -8,6 +8,7 @@ use App\Enums\ExerciseTypeEnum;
 use App\Exports\ChildPlanInteractionLogsExport;
 use App\Filament\Resources\ChildLearningPlans\Pages\ListChildLearningPlans;
 use App\Filament\Resources\ChildLearningPlans\Pages\ViewChildLearningPlanProgress;
+use App\Filament\Resources\Children\Pages\ViewChildProgressPage as ViewChildProgressDetailsPage;
 use App\Livewire\LearningPlanExecutionMap;
 use App\Models\Admin;
 use App\Models\Child;
@@ -220,6 +221,34 @@ class ChildLearningPlanProgressTest extends TestCase
             'learning_exercise_id' => $exercise->id,
             ...$attributes,
         ]);
+    }
+
+    public function test_child_progress_page_keeps_working_after_a_livewire_update(): void
+    {
+        $plan = $this->createPlan();
+        $this->createExercises($plan, 2);
+        $this->createExercises($plan, 1);
+        $child = Child::factory()->create();
+        $this->assignPlan($child, $plan);
+
+        Livewire::test(ViewChildProgressDetailsPage::class, ['record' => $child->id])
+            ->assertSuccessful()
+            ->assertSeeHtml('exportLogsAction')
+            ->call('$refresh')
+            ->assertSuccessful()
+            ->assertSeeHtml('exportLogsAction')
+            ->mountAction('manageReportAction')
+            ->assertActionMounted('manageReportAction');
+    }
+
+    public function test_child_progress_page_without_an_active_plan_survives_updates(): void
+    {
+        $child = Child::factory()->create();
+
+        Livewire::test(ViewChildProgressDetailsPage::class, ['record' => $child->id])
+            ->assertSuccessful()
+            ->call('$refresh')
+            ->assertSuccessful();
     }
 
     private function createPlan(): LearningPlan

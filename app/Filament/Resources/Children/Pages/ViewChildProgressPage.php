@@ -30,9 +30,13 @@ class ViewChildProgressPage extends Page
 
     protected string $view = 'filament.resources.children.pages.view-child-progress-page';
 
-    public ?ChildLearningPlan $progressTree = null;
+    /**
+     * The progress tree is rebuilt on every request instead of being kept in Livewire state,
+     * because Livewire restores models without their nested relations and lazy loading is disabled.
+     */
+    protected ?ChildLearningPlan $progressTree = null;
 
-    public ?LearningPlan $plan = null;
+    protected ?LearningPlan $plan = null;
 
     public function mount(int|string $record): void
     {
@@ -40,12 +44,28 @@ class ViewChildProgressPage extends Page
         $this->loadProgressTree();
     }
 
+    public function hydrate(): void
+    {
+        $this->loadProgressTree();
+    }
+
+    /**
+     * @return array{plan: ?LearningPlan, progressTree: ?ChildLearningPlan}
+     */
+    protected function getViewData(): array
+    {
+        return [
+            'plan' => $this->plan,
+            'progressTree' => $this->progressTree,
+        ];
+    }
+
     public function getTitle(): string|Htmlable
     {
         return __('Progress details for: ').$this->record->name;
     }
 
-    protected function loadProgressTree()
+    protected function loadProgressTree(): void
     {
         $this->progressTree = ChildLearningPlan::where('child_id', $this->record->id)
             ->whereIn('status', [ChildLearningPlanStatusEnum::InProgress, ChildLearningPlanStatusEnum::Completed])
