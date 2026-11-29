@@ -32,11 +32,22 @@ class ChildLearningPlansTable
                     ->label(__('Assigned Plan Title'))
                     ->sortable()
                     ->searchable(),
+                TextColumn::make('learning_plan_id')
+                    ->label(__('Plan ID'))
+                    ->prefix('#')
+                    ->sortable(),
                 TextColumn::make('child.autism_level')
-                    ->label(__('Severity Alignment'))
+                    ->label(__('Child Level'))
                     ->formatStateUsing(fn (AutismLevelEnum $state) => AutismLevelEnum::label($state))
                     ->color(fn (AutismLevelEnum $state) => AutismLevelEnum::color($state))
                     ->badge(),
+                TextColumn::make('learningPlan.autism_level')
+                    ->label(__('Plan Level'))
+                    ->formatStateUsing(fn (AutismLevelEnum $state) => AutismLevelEnum::label($state))
+                    ->color(fn (AutismLevelEnum $state) => AutismLevelEnum::color($state))
+                    ->badge()
+                    ->icon(fn (ChildLearningPlan $record): ?string => $record->learningPlan?->autism_level !== $record->child?->autism_level ? 'heroicon-o-exclamation-triangle' : null)
+                    ->tooltip(fn (ChildLearningPlan $record): ?string => $record->learningPlan?->autism_level !== $record->child?->autism_level ? __('The plan level does not match the child level.') : null),
                 ViewColumn::make('progress')
                     ->label(__('Execution Progress'))
                     ->state(fn (ChildLearningPlan $record): int => $record->progressPercentage())

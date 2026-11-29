@@ -4,10 +4,15 @@ namespace Tests\Feature;
 
 use App\Enums\AutismLevelEnum;
 use App\Enums\ChildLearningPlanStatusEnum;
+use App\Enums\DifficultyLevel;
+use App\Enums\ExerciseTypeEnum;
 use App\Filament\Resources\ChildLearningPlans\Pages\CreateChildLearningPlan;
 use App\Models\Admin;
 use App\Models\Child;
 use App\Models\ChildLearningPlan;
+use App\Models\LearningExercise;
+use App\Models\LearningGoal;
+use App\Models\LearningLesson;
 use App\Models\LearningPlan;
 use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,8 +60,21 @@ class ChildLearningPlanFormTest extends TestCase
     {
         $this->actingAs($this->createSuperAdmin());
 
-        $child = Child::factory()->create();
+        $child = Child::factory()->create(['autism_level' => AutismLevelEnum::MILD]);
         $plan = $this->createPlan('Communication basics', 'أساسيات التواصل');
+        $goal = LearningGoal::create(['name' => ['en' => 'Greetings', 'ar' => 'التحية'], 'is_locked' => true, 'display_priority' => 1]);
+        $lesson = LearningLesson::create(['learning_goal_id' => $goal->id, 'name' => ['en' => 'Hello', 'ar' => 'مرحبا'], 'is_locked' => true, 'display_priority' => 1]);
+        LearningExercise::create([
+            'learning_lesson_id' => $lesson->id,
+            'type' => ExerciseTypeEnum::INSTRUCTIONAL_VIDEO,
+            'prompt' => ['en' => 'Watch', 'ar' => 'Watch'],
+            'difficulty_level' => DifficultyLevel::LOW,
+            'is_locked' => true,
+            'max_attempts' => 3,
+            'display_priority' => 1,
+            'configuration' => ['video_url' => 'https://example.com/hello.mp4'],
+        ]);
+        $plan->goals()->attach($goal);
 
         Livewire::test(CreateChildLearningPlan::class)
             ->fillForm([
