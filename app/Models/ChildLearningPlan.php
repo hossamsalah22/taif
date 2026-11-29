@@ -27,6 +27,57 @@ class ChildLearningPlan extends Model
     }
 
     /**
+     * The plan the child is working on: the latest one in progress, or else the latest completed one,
+     * so a finished plan still shows its 100% instead of dropping to nothing.
+     */
+    public static function currentFor(Child $child): ?self
+    {
+        return self::query()
+            ->where('child_id', $child->id)
+            ->whereIn('status', [ChildLearningPlanStatusEnum::InProgress, ChildLearningPlanStatusEnum::Completed])
+            ->orderByRaw('status = ? desc', [ChildLearningPlanStatusEnum::InProgress->value])
+            ->latest()
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * Completed exercises per goal of the plan, as whole percentages (rounded down), in display order.
+     * Uses the same formula as progressPercentage() so the goals and the whole plan agree.
+     *
+     * @return list<array{goal: LearningGoal, percentage: int}>
+     */
+    public function goalProgress(): array
+    {
+        $goals = $this->learningPlan?->goals()->get() ?? collect();
+
+        $completed = DB::table('child_completed_exercises')
+            ->join('learning_exercises', 'learning_exercises.id', '=', 'child_completed_exercises.learning_exercise_id')
+            ->join('learning_lessons', 'learning_lessons.id', '=', 'learning_exercises.learning_lesson_id')
+            ->where('child_completed_exercises.child_id', $this->child_id)
+            ->whereIn('learning_lessons.learning_goal_id', $goals->pluck('id'))
+            ->groupBy('learning_lessons.learning_goal_id')
+            ->selectRaw('learning_lessons.learning_goal_id as goal_id, count(distinct learning_exercises.id) as exercises')
+            ->pluck('exercises', 'goal_id');
+
+        $totals = DB::table('learning_exercises')
+            ->join('learning_lessons', 'learning_lessons.id', '=', 'learning_exercises.learning_lesson_id')
+            ->whereIn('learning_lessons.learning_goal_id', $goals->pluck('id'))
+            ->groupBy('learning_lessons.learning_goal_id')
+            ->selectRaw('learning_lessons.learning_goal_id as goal_id, count(*) as exercises')
+            ->pluck('exercises', 'goal_id');
+
+        return $goals->map(function (LearningGoal $goal) use ($completed, $totals): array {
+            $total = (int) ($totals[$goal->id] ?? 0);
+
+            return [
+                'goal' => $goal,
+                'percentage' => $total === 0 ? 0 : intdiv((int) ($completed[$goal->id] ?? 0) * 100, $total),
+            ];
+        })->values()->all();
+    }
+
+    /**
      * Add the plan's exercise count and how many of them the child completed, in the same query.
      */
     public function scopeWithExerciseProgress(Builder $query): Builder

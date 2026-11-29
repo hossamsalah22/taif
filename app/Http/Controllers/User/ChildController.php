@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\User;
 
 use App\Enums\AssessmentSubmissionStatusEnum;
-use App\Enums\ChildLearningPlanStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\ChildRequest;
 use App\Http\Resources\ChildResource;
@@ -11,6 +10,7 @@ use App\Http\Resources\User\ChildProfileResource;
 use App\Http\Resources\User\ChildRewardResource;
 use App\Http\Resources\User\ClinicalProgressReportItemResource;
 use App\Models\Child;
+use App\Models\ChildLearningPlan;
 use App\Models\ClinicalProgressReport;
 use App\Models\ExerciseInteractionLog;
 use App\Models\LearningLesson;
@@ -137,17 +137,11 @@ class ChildController extends Controller
             return $this->failedResponse(__('Data Not Found'), [], 404);
         }
 
-        $activePlan = $child->childLearningPlans()->where('status', ChildLearningPlanStatusEnum::InProgress->value)->latest()->first();
+        $activePlan = ChildLearningPlan::currentFor($child);
         $plan = $activePlan ? $activePlan->learningPlan : null;
 
-        $starJourneyPercentage = 0;
-        if ($plan) {
-            $totalGoals = $plan->goals()->count();
-            $completedGoals = $child->completedGoals()->whereHas('plans', fn ($q) => $q->where('learning_plans.id', $plan->id))->count();
-            if ($totalGoals > 0) {
-                $starJourneyPercentage = round(($completedGoals / $totalGoals) * 100);
-            }
-        }
+        // Same figure as the dashboard and the progress report: completed exercises of the plan.
+        $starJourneyPercentage = $activePlan ? $activePlan->progressPercentage() : 0;
 
         $interactionDates = ExerciseInteractionLog::where('child_id', $child->id)
             ->selectRaw('DATE(created_at) as date')
@@ -194,37 +188,21 @@ class ChildController extends Controller
             return $this->failedResponse(__('Data Not Found'), [], 404);
         }
 
-        $activePlan = $child->childLearningPlans()->where('status', ChildLearningPlanStatusEnum::InProgress->value)->latest()->first();
-        $plan = $activePlan ? $activePlan->learningPlan : null;
+        $activePlan = ChildLearningPlan::currentFor($child);
 
         $progressPercentage = 0;
         $chartData = [];
 
-        if ($plan) {
-            $totalLessons = LearningLesson::whereHas('goal.plans', function ($q) use ($plan) {
-                $q->where('learning_plans.id', $plan->id);
-            })->count();
+        if ($activePlan && $activePlan->learningPlan) {
+            // Completed exercises of the plan: the same formula the dashboard shows.
+            $progressPercentage = $activePlan->progressPercentage();
 
-            $completedLessons = $child->completedLessons()->whereHas('goal.plans', function ($q) use ($plan) {
-                $q->where('learning_plans.id', $plan->id);
-            })->count();
-
-            if ($totalLessons > 0) {
-                $progressPercentage = round(($completedLessons / $totalLessons) * 100);
-            }
-
-            $goals = $plan->goals()->get();
             $labels = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
 
-            foreach ($goals as $index => $goal) {
-                $goalTotalLessons = $goal->lessons()->count();
-                $goalCompletedLessons = $child->completedLessons()->where('learning_goal_id', $goal->id)->count();
-
-                $percentage = $goalTotalLessons > 0 ? round(($goalCompletedLessons / $goalTotalLessons) * 100) : 0;
-
+            foreach ($activePlan->goalProgress() as $index => $goal) {
                 $chartData[] = [
                     'label' => $labels[$index] ?? 'المرحلة '.($index + 1),
-                    'percentage' => $percentage,
+                    'percentage' => $goal['percentage'],
                 ];
             }
         }
