@@ -46,7 +46,7 @@ class DashboardKpiOverview extends StatsOverviewWidget
     {
         [$kpis, $previous] = $this->kpisWithPreviousPeriod();
 
-        [, $parents] = $this->series(User::query());
+        [, $parents] = $this->series(User::query()->verified());
         [, $children] = $this->series(Child::query());
         [, $sessions] = $this->series(ExerciseInteractionLog::query());
 

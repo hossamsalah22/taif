@@ -49,7 +49,7 @@ class AnalyticsService
     {
         $range = [$startDate->copy()->startOfDay(), $endDate->copy()->endOfDay()];
 
-        $totalParents = User::whereBetween('created_at', $range)->count();
+        $totalParents = User::verified()->whereBetween('created_at', $range)->count();
 
         $activeChildren = Child::whereBetween('created_at', $range)->count();
 

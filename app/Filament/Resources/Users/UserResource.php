@@ -77,6 +77,14 @@ class UserResource extends MainResource
         ];
     }
 
+    /**
+     * Only parents who verified their phone (or used a social sign-in) are listed.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->verified();
+    }
+
     public static function getRecordRouteBindingEloquentQuery(): Builder
     {
         return parent::getRecordRouteBindingEloquentQuery()

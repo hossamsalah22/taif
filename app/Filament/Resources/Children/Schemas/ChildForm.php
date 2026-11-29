@@ -10,6 +10,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rules\Enum;
 
 /**
@@ -25,7 +26,7 @@ class ChildForm
                     ->schema([
                         Select::make('parent_id')
                             ->label(__('Linked Parent'))
-                            ->relationship('parent', 'name')
+                            ->relationship('parent', 'name', fn (Builder $query): Builder => $query->verified())
                             ->searchable()
                             ->preload()
                             ->required()

@@ -8,6 +8,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -86,6 +87,18 @@ class User extends Authenticatable implements HasMedia
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class, 'parent_id');
+    }
+
+    /**
+     * Parents who finished signing up: confirmed their phone with the OTP, or signed in with Google or Apple.
+     * Accounts stuck before the OTP step are not real parents yet, so the dashboard leaves them out.
+     */
+    public function scopeVerified(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $query): Builder => $query
+            ->where('is_verified', true)
+            ->orWhereNotNull('google_id')
+            ->orWhereNotNull('apple_id'));
     }
 
     public function getHasChildrenAttribute(): bool
