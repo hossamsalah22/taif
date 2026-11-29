@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\User;
 
 use App\Enums\ChildLearningPlanStatusEnum;
+use App\Enums\ExerciseTypeEnum;
 use App\Http\Controllers\Controller;
 use App\Models\ChildLearningPlan;
-use App\Models\ChildReward;
 use App\Models\ExerciseInteractionLog;
 use App\Models\LearningExercise;
+use App\Models\Reward;
 use App\Services\RewardService;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\Request;
@@ -38,17 +39,17 @@ class ExerciseInteractionController extends Controller
         }
 
         $exercise = LearningExercise::findOrFail($validated['learning_exercise_id']);
-        
+
         $isSuccessful = $validated['is_successful'] ?? false;
-        
-        if (!isset($validated['is_successful']) && isset($validated['answer'])) {
+
+        if (! isset($validated['is_successful']) && isset($validated['answer'])) {
             $type = $exercise->type->value ?? $exercise->type;
-            
-            if (in_array($type, [\App\Enums\ExerciseTypeEnum::IMAGE_SELECTION->value, \App\Enums\ExerciseTypeEnum::DISTINGUISHING->value, \App\Enums\ExerciseTypeEnum::AUDIO_FLASHCARDS->value])) {
+
+            if (in_array($type, [ExerciseTypeEnum::IMAGE_SELECTION->value, ExerciseTypeEnum::DISTINGUISHING->value, ExerciseTypeEnum::AUDIO_FLASHCARDS->value])) {
                 $options = $exercise->configuration['options'] ?? [];
                 $correctOptionIds = [];
                 foreach ($options as $uuid => $opt) {
-                    if (!empty($opt['is_correct'])) {
+                    if (! empty($opt['is_correct'])) {
                         $correctOptionIds[] = $uuid;
                     }
                 }
@@ -56,7 +57,7 @@ class ExerciseInteractionController extends Controller
                 if (count($correctOptionIds) === count($submittedOptionIds) && empty(array_diff($correctOptionIds, $submittedOptionIds))) {
                     $isSuccessful = true;
                 }
-            } elseif ($type === \App\Enums\ExerciseTypeEnum::MATCHING->value) {
+            } elseif ($type === ExerciseTypeEnum::MATCHING->value) {
                 $submittedPairs = (array) $validated['answer'];
                 $allMatched = true;
                 foreach ($submittedPairs as $pair) {
@@ -69,7 +70,7 @@ class ExerciseInteractionController extends Controller
                 if ($allMatched && count($submittedPairs) === $matchingPairsCount && $matchingPairsCount > 0) {
                     $isSuccessful = true;
                 }
-            } elseif ($type === \App\Enums\ExerciseTypeEnum::ORDERING->value) {
+            } elseif ($type === ExerciseTypeEnum::ORDERING->value) {
                 $correctOrderIds = array_keys($exercise->configuration['orderingSteps'] ?? []);
                 $submittedOrderIds = (array) $validated['answer'];
                 if ($correctOrderIds === $submittedOrderIds) {
@@ -88,17 +89,17 @@ class ExerciseInteractionController extends Controller
             'metadata' => array_merge($validated['metadata'] ?? [], ['submitted_answer' => $validated['answer'] ?? null]),
         ]);
 
-        $unlockedReward = $this->processCompletedExercise($child, $validated['learning_exercise_id']);
+        // Finishing the last exercise can unlock several rewards at once (lesson, goal and plan).
+        $unlockedRewards = array_map(
+            fn (Reward $reward): array => app(RewardService::class)->format($reward),
+            $this->processCompletedExercise($child, $validated['learning_exercise_id']),
+        );
 
         return $this->successResponse(__('Exercise interaction logged successfully.'), [
             'interaction_id' => $interaction->id,
             'is_successful' => $isSuccessful,
-            'unlocked_reward' => $unlockedReward ? [
-                'id' => $unlockedReward->id,
-                'name' => $unlockedReward->name,
-                'image' => $unlockedReward->media_url,
-                'icon' => $unlockedReward->icon_url,
-            ] : null,
+            'unlocked_reward' => $unlockedRewards[0] ?? null,
+            'unlocked_rewards' => $unlockedRewards,
         ], 201);
     }
 
@@ -127,20 +128,20 @@ class ExerciseInteractionController extends Controller
                 }
 
                 $exercise = LearningExercise::find($interactionData['learning_exercise_id']);
-                if (!$exercise) {
+                if (! $exercise) {
                     continue;
                 }
 
                 $isSuccessful = $interactionData['is_successful'] ?? false;
-                
-                if (!isset($interactionData['is_successful']) && isset($interactionData['answer'])) {
+
+                if (! isset($interactionData['is_successful']) && isset($interactionData['answer'])) {
                     $type = $exercise->type->value ?? $exercise->type;
-                    
-                    if (in_array($type, [\App\Enums\ExerciseTypeEnum::IMAGE_SELECTION->value, \App\Enums\ExerciseTypeEnum::DISTINGUISHING->value, \App\Enums\ExerciseTypeEnum::AUDIO_FLASHCARDS->value])) {
+
+                    if (in_array($type, [ExerciseTypeEnum::IMAGE_SELECTION->value, ExerciseTypeEnum::DISTINGUISHING->value, ExerciseTypeEnum::AUDIO_FLASHCARDS->value])) {
                         $options = $exercise->configuration['options'] ?? [];
                         $correctOptionIds = [];
                         foreach ($options as $uuid => $opt) {
-                            if (!empty($opt['is_correct'])) {
+                            if (! empty($opt['is_correct'])) {
                                 $correctOptionIds[] = $uuid;
                             }
                         }
@@ -148,7 +149,7 @@ class ExerciseInteractionController extends Controller
                         if (count($correctOptionIds) === count($submittedOptionIds) && empty(array_diff($correctOptionIds, $submittedOptionIds))) {
                             $isSuccessful = true;
                         }
-                    } elseif ($type === \App\Enums\ExerciseTypeEnum::MATCHING->value) {
+                    } elseif ($type === ExerciseTypeEnum::MATCHING->value) {
                         $submittedPairs = (array) $interactionData['answer'];
                         $allMatched = true;
                         foreach ($submittedPairs as $pair) {
@@ -161,7 +162,7 @@ class ExerciseInteractionController extends Controller
                         if ($allMatched && count($submittedPairs) === $matchingPairsCount && $matchingPairsCount > 0) {
                             $isSuccessful = true;
                         }
-                    } elseif ($type === \App\Enums\ExerciseTypeEnum::ORDERING->value) {
+                    } elseif ($type === ExerciseTypeEnum::ORDERING->value) {
                         $correctOrderIds = array_keys($exercise->configuration['orderingSteps'] ?? []);
                         $submittedOrderIds = (array) $interactionData['answer'];
                         if ($correctOrderIds === $submittedOrderIds) {
@@ -195,13 +196,13 @@ class ExerciseInteractionController extends Controller
      * Mark the exercise as completed and cascade completion up the chain
      * (lesson -> goal -> plans), granting any reward attached to each level.
      *
-     * @return \App\Models\Reward[] newly unlocked rewards
+     * @return Reward[] newly unlocked rewards
      */
     private function processCompletedExercise($child, $exerciseId): array
     {
         $rewards = app(RewardService::class);
         $unlocked = [];
-        $collect = function (?\App\Models\Reward $reward) use (&$unlocked, $child, $rewards) {
+        $collect = function (?Reward $reward) use (&$unlocked, $child, $rewards) {
             if ($granted = $rewards->grant($child, $reward)) {
                 $unlocked[] = $granted;
             }
