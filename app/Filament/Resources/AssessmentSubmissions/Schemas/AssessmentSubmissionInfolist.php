@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AssessmentSubmissions\Schemas;
 
 use App\Enums\AutismLevelEnum;
 use App\Enums\ExerciseTypeEnum;
+use App\Models\AssessmentSubmission;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
@@ -35,9 +36,10 @@ class AssessmentSubmissionInfolist
                             ->label(__('Specialist Notes & Diagnostic Summary'))
                             ->html()
                             ->columnSpanFull(),
-                        TextEntry::make('assessment.autism_level')
+                        TextEntry::make('diagnosed_severity_level')
                             ->label(__('Diagnosed Severity Level'))
-                            ->formatStateUsing(fn ($state) => AutismLevelEnum::label($state))
+                            ->state(fn (AssessmentSubmission $record): ?AutismLevelEnum => $record->severityLevel())
+                            ->formatStateUsing(fn (AutismLevelEnum $state): string => AutismLevelEnum::label($state))
                             ->badge(),
                         TextEntry::make('strengths')
                             ->label(__('Strengths')),

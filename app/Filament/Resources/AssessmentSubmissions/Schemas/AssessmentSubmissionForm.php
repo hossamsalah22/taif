@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\AssessmentSubmissions\Schemas;
 
+use App\Enums\AutismLevelEnum;
+use App\Models\AssessmentSubmission;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Components\Section;
@@ -26,6 +29,15 @@ class AssessmentSubmissionForm
                             ->label(__('Specialist Notes & Diagnostic Summary'))
                             ->required()
                             ->minLength(20)
+                            ->columnSpanFull(),
+                        Select::make('diagnosed_severity_level')
+                            ->label(__('Diagnosed Severity Level'))
+                            ->options(AutismLevelEnum::options())
+                            ->afterStateHydrated(function (Select $component, ?AssessmentSubmission $record): void {
+                                $component->state($record?->severityLevel()?->value);
+                            })
+                            ->required()
+                            ->native(false)
                             ->columnSpanFull(),
                         Textarea::make('strengths')
                             ->label(__('Strengths'))

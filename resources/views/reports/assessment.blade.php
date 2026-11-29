@@ -105,7 +105,7 @@
                 مستوى الشدة المشخص<br>
                 <span class="en">Diagnosed Severity Level</span>
             </td>
-            <td class="info-cell">{{ $submission->diagnosed_severity_level ?? 'N/A' }}</td>
+            <td class="info-cell">{{ $submission->severityLevel()?->value ?? 'N/A' }}</td>
         </tr>
         <tr>
             <td class="info-cell info-label">

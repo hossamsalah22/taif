@@ -234,6 +234,59 @@ class AdminWorkflowTest extends TestCase
         $this->assertSame(AssessmentSubmissionStatusEnum::REVIEWED, $submission->status);
     }
 
+    public function test_evaluation_form_starts_with_the_assessment_level_and_saves_the_diagnosed_level(): void
+    {
+        $submission = $this->createSubmission('pending_review');
+
+        Livewire::test(EditAssessmentSubmission::class, ['record' => $submission->id])
+            ->assertSchemaStateSet(['diagnosed_severity_level' => AutismLevelEnum::MILD->value])
+            ->fillForm([
+                'specialist_notes' => '<p>The child needs more support than the screening showed.</p>',
+                'diagnosed_severity_level' => AutismLevelEnum::MODERATE->value,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(AutismLevelEnum::MODERATE, $submission->refresh()->diagnosed_severity_level);
+    }
+
+    public function test_evaluation_requires_a_diagnosed_level(): void
+    {
+        $submission = $this->createSubmission('pending_review');
+
+        Livewire::test(EditAssessmentSubmission::class, ['record' => $submission->id])
+            ->fillForm([
+                'specialist_notes' => '<p>Notes without a diagnosed severity level.</p>',
+                'diagnosed_severity_level' => null,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['diagnosed_severity_level' => 'required']);
+    }
+
+    public function test_dashboard_and_parent_app_show_the_same_diagnosed_level(): void
+    {
+        $diagnosed = $this->createSubmission('published');
+        $diagnosed->update(['diagnosed_severity_level' => AutismLevelEnum::SEVERE]);
+        $notDiagnosedYet = $this->createSubmission('published');
+
+        Livewire::test(ViewAssessmentSubmission::class, ['record' => $diagnosed->id])
+            ->assertSee(AutismLevelEnum::label(AutismLevelEnum::SEVERE));
+
+        Livewire::test(ViewAssessmentSubmission::class, ['record' => $notDiagnosedYet->id])
+            ->assertSee(AutismLevelEnum::label(AutismLevelEnum::MILD));
+
+        $this->actingAs($diagnosed->child->parent, 'user')
+            ->getJson(route('api.reports.show', ['child' => $diagnosed->child_id, 'submission' => $diagnosed->id]))
+            ->assertOk()
+            ->assertJsonPath('report.diagnosed_severity_level', AutismLevelEnum::SEVERE->value)
+            ->assertJsonPath('report.diagnosed_severity_level_label', AutismLevelEnum::label(AutismLevelEnum::SEVERE));
+
+        $this->actingAs($notDiagnosedYet->child->parent, 'user')
+            ->getJson(route('api.reports.show', ['child' => $notDiagnosedYet->child_id, 'submission' => $notDiagnosedYet->id]))
+            ->assertOk()
+            ->assertJsonPath('report.diagnosed_severity_level', AutismLevelEnum::MILD->value);
+    }
+
     public function test_editing_a_published_submission_on_the_edit_page_keeps_it_published(): void
     {
         $published = $this->createSubmission('published');

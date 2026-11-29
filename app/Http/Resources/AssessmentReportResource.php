@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\AutismLevelEnum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,7 +27,8 @@ class AssessmentReportResource extends JsonResource
             'submitted_at' => $this->created_at,
             'report_published_at' => $this->report_published_at,
             'baseline_severity_level' => $this->child->autism_level->value ?? null,
-            'diagnosed_severity_level' => $this->diagnosed_severity_level,
+            'diagnosed_severity_level' => $this->severityLevel()?->value,
+            'diagnosed_severity_level_label' => $this->severityLevel() ? AutismLevelEnum::label($this->severityLevel()) : null,
             'strengths' => $this->strengths,
             'improvements' => $this->improvements,
             'recommendations' => $this->recommendations,
