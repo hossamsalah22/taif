@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Children\Schemas;
 
 use App\Enums\AutismLevelEnum;
 use App\Enums\GenderEnum;
-use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -60,23 +59,6 @@ class ChildInfolist
                         TextEntry::make('active_plan_duration')
                             ->label(__('Duration'))
                             ->default('-'),
-                    ])
-                    ->headerActions([
-                        Action::make('assign_global_plan')
-                            ->label(__('Assign Global Plan'))
-                            ->color('primary')
-                            ->icon('heroicon-o-document-plus')
-                            ->action(function ($record) {
-                                // Logic to assign global plan
-                            }),
-                        Action::make('archive_plan')
-                            ->label(__('Archive Plan'))
-                            ->color('danger')
-                            ->icon('heroicon-o-archive-box')
-                            ->requiresConfirmation()
-                            ->action(function ($record) {
-                                // Logic to archive plan
-                            }),
                     ])
                     ->columns(4),
             ]);
