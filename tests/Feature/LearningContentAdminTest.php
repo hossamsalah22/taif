@@ -610,7 +610,18 @@ class LearningContentAdminTest extends TestCase
     {
         $emptyPlan = $this->createPlan('Empty plan', AutismLevelEnum::MILD);
         $readyPlan = $this->createPlan('Ready plan', AutismLevelEnum::MILD);
-        $readyPlan->goals()->attach($this->createGoal('Shapes'));
+        $shapes = $this->createGoal('Shapes');
+        LearningExercise::create([
+            'learning_lesson_id' => $this->createLesson($shapes, 'Circles')->id,
+            'type' => ExerciseTypeEnum::INSTRUCTIONAL_VIDEO,
+            'prompt' => ['en' => 'Watch', 'ar' => 'Watch'],
+            'difficulty_level' => DifficultyLevel::LOW,
+            'is_locked' => true,
+            'max_attempts' => 3,
+            'display_priority' => 1,
+            'configuration' => ['video_url' => 'https://example.com/circles.mp4'],
+        ]);
+        $readyPlan->goals()->attach($shapes);
 
         Livewire::test(ListLearningPlans::class)
             ->assertActionDisabled(TestAction::make('assign_to_children')->table($emptyPlan))

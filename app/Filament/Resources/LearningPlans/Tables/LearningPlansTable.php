@@ -44,6 +44,12 @@ class LearningPlansTable
                     ->color(fn (int $state): string => $state > 0 ? 'info' : 'danger')
                     ->tooltip(fn (int $state): ?string => $state > 0 ? null : __('This plan has no goals yet, so a child assigned to it has nothing to learn.'))
                     ->sortable(),
+                TextColumn::make('content_status')
+                    ->label(__('Content'))
+                    ->state(fn (LearningPlan $record): string => $record->isReadyToAssign() ? __('Complete') : __('Incomplete'))
+                    ->badge()
+                    ->color(fn (LearningPlan $record): string => $record->isReadyToAssign() ? 'success' : 'danger')
+                    ->tooltip(fn (LearningPlan $record): ?string => $record->isReadyToAssign() ? null : implode(PHP_EOL, $record->contentProblems())),
                 TextColumn::make('created_at')
                     ->label(__('Created At'))
                     ->dateTime()
@@ -111,7 +117,17 @@ class LearningPlansTable
                             })
                             ->required(),
                     ])
-                    ->action(function (array $data, LearningPlan $record): void {
+                    ->action(function (array $data, LearningPlan $record, Action $action): void {
+                        if (! $record->isReadyToAssign()) {
+                            Notification::make()
+                                ->title(__('Complete the plan content before assigning it:'))
+                                ->body(implode(PHP_EOL, $record->contentProblems()))
+                                ->danger()
+                                ->send();
+
+                            $action->halt();
+                        }
+
                         foreach ($data['child_ids'] as $childId) {
                             ChildLearningPlan::create([
                                 'child_id' => $childId,
@@ -123,8 +139,8 @@ class LearningPlansTable
                     ->requiresConfirmation()
                     ->modalHeading(__('Assign Plan to Children'))
                     ->modalDescription(__('This will assign the plan to the selected children. Only children with matching severity level and no active plans are shown.'))
-                    ->disabled(fn (LearningPlan $record): bool => $record->goals_count === 0)
-                    ->tooltip(fn (LearningPlan $record): ?string => $record->goals_count === 0 ? __('Add goals to the plan before assigning it.') : null)
+                    ->disabled(fn (LearningPlan $record): bool => ! $record->isReadyToAssign())
+                    ->tooltip(fn (LearningPlan $record): ?string => $record->isReadyToAssign() ? null : __('Complete the plan content before assigning it:').' '.implode(' ', $record->contentProblems()))
                     ->after(function () {
                         Notification::make()
                             ->title(__('Plan assigned successfully'))
@@ -132,7 +148,13 @@ class LearningPlansTable
                             ->send();
                     }),
                 ReplicateAction::make()
-                    ->excludeAttributes(['child_learning_plans_count', 'goals_count']),
+                    ->label(__('Copy'))
+                    ->modalHeading(__('Copy this plan?'))
+                    ->modalDescription(__('The copy keeps the plan settings, reward and the same goals in the same order (with their lessons and exercises). Children assigned to this plan are not copied. The copy is named after the original with "(Copy)" at the end.'))
+                    ->action(function (LearningPlan $record, ReplicateAction $action): void {
+                        $record->duplicate();
+                        $action->success();
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
