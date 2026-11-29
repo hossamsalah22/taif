@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Enums\SubscriptionStatusEnum;
+use App\Models\Subscription;
 use App\Models\User;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -35,11 +36,7 @@ class UserInfolist
                     ->schema([
                         TextEntry::make('free_subscription_status')
                             ->label(__('Free Subscription Status'))
-                            ->state(function (User $record) {
-                                return $record->subscriptions()
-                                    ->where('is_free', true)
-                                    ->first()?->status;
-                            })
+                            ->state(fn (User $record): ?SubscriptionStatusEnum => self::freeSubscription($record)?->status)
                             ->formatStateUsing(
                                 fn (?SubscriptionStatusEnum $state) => $state?->value
                                         ? SubscriptionStatusEnum::label($state)
@@ -54,36 +51,50 @@ class UserInfolist
                         TextEntry::make('free_subscription_granted_date')
                             ->label(__('Granted Date'))
                             ->state(function (User $record) {
-                                $subscription = $record->subscriptions()->where('is_free', true)->first();
+                                $subscription = self::freeSubscription($record);
 
                                 return $subscription ? Carbon::parse($subscription->start_date)->format('Y-m-d') : '-';
                             }),
                         TextEntry::make('free_subscription_duration')
                             ->label(__('Free Subscription Duration (Days)'))
                             ->state(function (User $record) {
-                                $subscription = $record->subscriptions()->where('is_free', true)->first();
+                                $subscription = self::freeSubscription($record);
 
-                                return $subscription ? Carbon::parse($subscription->start_date)->diffInDays(Carbon::parse($subscription->expiry_date)) : '-';
+                                return $subscription ? (int) round(Carbon::parse($subscription->start_date)->diffInDays(Carbon::parse($subscription->expiry_date))) : '-';
                             }),
                         TextEntry::make('free_subscription_remaining')
                             ->label(__('Remaining Days'))
                             ->state(function (User $record) {
-                                $subscription = $record->subscriptions()->where('is_free', true)->first();
-                                if (! $subscription) {
-                                    return '-';
-                                }
-                                $remaining = now()->diffInDays(Carbon::parse($subscription->expiry_date), false);
+                                $subscription = self::freeSubscription($record);
 
-                                return $remaining > 0 ? (int) $remaining : 0;
+                                return $subscription ? self::remainingDays($subscription) : '-';
                             }),
                         TextEntry::make('free_subscription_expiry')
                             ->label(__('Expiry Date'))
                             ->state(function (User $record) {
-                                $subscription = $record->subscriptions()->where('is_free', true)->first();
+                                $subscription = self::freeSubscription($record);
 
                                 return $subscription ? Carbon::parse($subscription->expiry_date)->format('Y-m-d') : '-';
                             }),
                     ])->columns(3),
             ]);
+    }
+
+    /**
+     * The most recent free access granted to the parent.
+     */
+    private static function freeSubscription(User $user): ?Subscription
+    {
+        return $user->subscriptions()->where('is_free', true)->latest('id')->first();
+    }
+
+    /**
+     * Days of access left, counting a started day as a whole one: access granted today for one day shows 1, not 0.
+     */
+    public static function remainingDays(Subscription $subscription): int
+    {
+        $remaining = now()->diffInDays(Carbon::parse($subscription->expiry_date), false);
+
+        return $remaining > 0 ? (int) ceil($remaining) : 0;
     }
 }
