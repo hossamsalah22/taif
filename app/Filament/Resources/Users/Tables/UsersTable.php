@@ -135,7 +135,19 @@ class UsersTable
                                 ->send();
                         }),
                     DeleteAction::make()
+                        // A parent with children keeps their account: deleting it would orphan the children's plans and history.
+                        ->disabled(fn (User $record): bool => $record->children()->exists())
+                        ->tooltip(fn (User $record): ?string => $record->children()->exists() ? __('This parent has children, so the account cannot be deleted.') : null)
                         ->before(function (User $record, DeleteAction $action) {
+                            if ($record->children()->exists()) {
+                                Notification::make()
+                                    ->title(__('This parent has children, so the account cannot be deleted.'))
+                                    ->danger()
+                                    ->send();
+
+                                $action->halt();
+                            }
+
                             $hasActiveSubscriptions = $record->subscriptions()->where('status', 'active')->exists();
                             if ($hasActiveSubscriptions) {
                                 $action->requiresConfirmation()
@@ -151,8 +163,10 @@ class UsersTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                    ForceDeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->authorizeIndividualRecords(fn (User $record): bool => ! $record->children()->exists()),
+                    ForceDeleteBulkAction::make()
+                        ->authorizeIndividualRecords(fn (User $record): bool => ! $record->children()->exists()),
                     RestoreBulkAction::make(),
                 ]),
             ]);
