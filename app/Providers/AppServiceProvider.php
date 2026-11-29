@@ -5,7 +5,11 @@ namespace App\Providers;
 use AbdulmajeedJamaan\FilamentTranslatableTabs\TranslatableTabs;
 use App\Models\Admin;
 use App\Models\ExerciseInteractionLog;
+use App\Models\LearningExercise;
+use App\Models\LearningLesson;
 use App\Observers\ExerciseInteractionLogObserver;
+use App\Observers\LearningExerciseObserver;
+use App\Observers\LearningLessonObserver;
 use App\Rules\PhoneNumberRule;
 use BezhanSalleh\LanguageSwitch\LanguageSwitch;
 use Event;
@@ -80,5 +84,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         ExerciseInteractionLog::observe(ExerciseInteractionLogObserver::class);
+        LearningExercise::observe(LearningExerciseObserver::class);
+        LearningLesson::observe(LearningLessonObserver::class);
     }
 }
