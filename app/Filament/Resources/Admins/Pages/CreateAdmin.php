@@ -32,4 +32,9 @@ class CreateAdmin extends CreateRecord
     {
         $this->record->notify(new AdminWelcomeNotification($this->plainPassword));
     }
+
+    protected function getCreatedNotificationTitle(): ?string
+    {
+        return __('Account created. The login details were sent to :email.', ['email' => $this->record->email]);
+    }
 }

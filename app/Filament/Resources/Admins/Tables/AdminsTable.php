@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Admins\Tables;
 
 use App\Models\Admin;
+use App\Notifications\AdminWelcomeNotification;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -102,6 +104,26 @@ class AdminsTable
                                 ->send();
                             $action->cancel();
                         }
+                    }),
+                Action::make('resend_login_details')
+                    ->label(__('Resend login details'))
+                    ->icon(Heroicon::OutlinedEnvelope)
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalDescription(__('A new temporary password is generated and emailed to this account. The old password stops working.'))
+                    ->hidden(fn (Admin $record): bool => $record->id === auth('web')->id()
+                        || $record->trashed()
+                        || (! auth('web')->user()->hasRole('Super Admin') && $record->hasRole('Super Admin'))
+                        || ! auth('web')->user()->can('update', $record))
+                    ->action(function (Admin $record): void {
+                        $password = str()->random(10);
+                        $record->update(['password' => $password]);
+                        $record->notify(new AdminWelcomeNotification($password));
+
+                        Notification::make()
+                            ->title(__('The login details were sent to :email.', ['email' => $record->email]))
+                            ->success()
+                            ->send();
                     }),
                 RestoreAction::make(),
                 ForceDeleteAction::make(),
