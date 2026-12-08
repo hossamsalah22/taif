@@ -1196,5 +1196,13 @@
     "A new temporary password is generated and emailed to this account. The old password stops working.": "تُنشأ كلمة مرور مؤقتة جديدة وتُرسل إلى بريد هذا الحساب، وتتوقف كلمة المرور القديمة عن العمل.",
     "The login details were sent to :email.": "أُرسلت بيانات الدخول إلى :email.",
     ":selected of :total permissions selected": "تم اختيار :selected من :total صلاحية",
-    "Some permissions are left out, so \"select all\" is off.": "بعض الصلاحيات غير مختارة، لذلك «تحديد الكل» غير مفعّل."
+    "Some permissions are left out, so \"select all\" is off.": "بعض الصلاحيات غير مختارة، لذلك «تحديد الكل» غير مفعّل.",
+    "Profile Level": "مستوى الملف",
+    "Used to pick the assessment and the plans that can be assigned. Updated automatically when a report is published.": "يُستخدم لاختيار التقييم والخطط التي يمكن تعيينها، ويتحدّث تلقائيًا عند نشر تقرير.",
+    "Diagnosed Level": "المستوى المشخَّص",
+    "No published report yet": "لا يوجد تقرير منشور بعد",
+    "Differs from the profile level. The parent app shows this level in the report.": "يختلف عن مستوى الملف. يعرض تطبيق ولي الأمر هذا المستوى في التقرير.",
+    "Not assessed yet": "لم يُقيَّم بعد",
+    "Open report": "فتح التقرير",
+    "No plan assigned": "لا توجد خطة معيّنة"
 }
