@@ -24,6 +24,9 @@ class UsersTable
     public static function configure(Table $table): Table
     {
         return $table
+            // A parent with children cannot be deleted, so they cannot be ticked for the bulk delete either.
+            // Already deleted parents stay selectable so they can be restored.
+            ->checkIfRecordIsSelectableUsing(fn (User $record): bool => $record->trashed() || ! self::hasChildren($record))
             ->columns([
                 TextColumn::make('id')
                     ->label(__('ID'))
@@ -170,5 +173,15 @@ class UsersTable
                     RestoreBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Uses the children count the table already loads, and asks the database only when it is missing.
+     */
+    private static function hasChildren(User $record): bool
+    {
+        return $record->children_count !== null
+            ? $record->children_count > 0
+            : $record->children()->exists();
     }
 }

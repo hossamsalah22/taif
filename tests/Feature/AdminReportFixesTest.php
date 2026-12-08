@@ -107,6 +107,36 @@ class AdminReportFixesTest extends TestCase
         $this->assertSoftDeleted($withoutChildren);
     }
 
+    public function test_parent_with_children_cannot_be_ticked_for_bulk_actions(): void
+    {
+        $withChildren = User::factory()->create();
+        Child::factory()->create(['parent_id' => $withChildren->id]);
+        $withoutChildren = User::factory()->create();
+        $deletedWithChildren = User::factory()->create();
+        Child::factory()->create(['parent_id' => $deletedWithChildren->id]);
+        $deletedWithChildren->delete();
+
+        $table = Livewire::test(ListUsers::class)->instance()->getTable();
+
+        $this->assertFalse($table->isRecordSelectable($withChildren->loadCount('children')));
+        $this->assertTrue($table->isRecordSelectable($withoutChildren->loadCount('children')));
+        $this->assertTrue($table->isRecordSelectable($deletedWithChildren->loadCount('children')));
+    }
+
+    public function test_select_all_then_bulk_delete_leaves_parents_with_children(): void
+    {
+        $withChildren = User::factory()->create();
+        Child::factory()->create(['parent_id' => $withChildren->id]);
+        $withoutChildren = User::factory()->create();
+
+        Livewire::test(ListUsers::class)
+            ->set('isTrackingDeselectedTableRecords', true)
+            ->callAction(TestAction::make('delete')->table()->bulk());
+
+        $this->assertNotSoftDeleted($withChildren);
+        $this->assertSoftDeleted($withoutChildren);
+    }
+
     // The unfinished "assign global plan" and "archive plan" buttons are gone.
 
     public function test_child_page_no_longer_shows_global_plan_and_archive_buttons(): void
