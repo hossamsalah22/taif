@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AssessmentSubmissionStatusEnum;
 use App\Enums\AutismLevelEnum;
 use App\Enums\GenderEnum;
 use App\Enums\SpeechStatusEnum;
@@ -41,6 +42,33 @@ class Child extends Model
     public function childLearningPlans(): HasMany
     {
         return $this->hasMany(ChildLearningPlan::class);
+    }
+
+    /**
+     * The child's most recent assessment submission, whatever its review status.
+     */
+    public function latestAssessmentSubmission(): ?AssessmentSubmission
+    {
+        return $this->assessmentSubmissions->sortByDesc(fn (AssessmentSubmission $submission): array => [$submission->created_at, $submission->id])->first();
+    }
+
+    /**
+     * The most recent report published to the parent: its level is the one the parent sees in the app.
+     */
+    public function latestPublishedSubmission(): ?AssessmentSubmission
+    {
+        return $this->assessmentSubmissions
+            ->where('status', AssessmentSubmissionStatusEnum::PUBLISHED)
+            ->sortByDesc(fn (AssessmentSubmission $submission): array => [$submission->report_published_at, $submission->id])
+            ->first();
+    }
+
+    /**
+     * The plan the child is working on, as the parent app shows it.
+     */
+    public function currentLearningPlan(): ?ChildLearningPlan
+    {
+        return once(fn (): ?ChildLearningPlan => ChildLearningPlan::currentFor($this));
     }
 
     public function completedGoals()
