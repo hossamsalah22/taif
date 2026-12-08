@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Althinect\FilamentSpatieRolesPermissions\Concerns\HasSuperAdmin;
+use Filament\Auth\MultiFactor\Email\Concerns\InteractsWithEmailAuthentication;
+use Filament\Auth\MultiFactor\Email\Contracts\HasEmailAuthentication;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
@@ -17,9 +19,9 @@ use Spatie\Permission\Traits\HasRoles;
 #[Guarded(['id'])]
 #[Hidden(['password', 'remember_token', 'media'])]
 
-class Admin extends Authenticatable implements FilamentUser, HasMedia
+class Admin extends Authenticatable implements FilamentUser, HasEmailAuthentication, HasMedia
 {
-    use HasRoles, HasSuperAdmin, InteractsWithMedia, Notifiable, SoftDeletes;
+    use HasRoles, HasSuperAdmin, InteractsWithEmailAuthentication, InteractsWithMedia, Notifiable, SoftDeletes;
 
     public function canAccessPanel(Panel $panel): bool
     {

@@ -14,8 +14,10 @@ use App\Filament\Widgets\RevenueBreakdownOverview;
 use App\Filament\Widgets\SkillMappingPieChart;
 use App\Http\Middleware\AuthenticateAdminSocketToken;
 use App\Models\Admin;
+use App\Notifications\AdminLoginCodeNotification;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Actions\CreateAction;
+use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -58,6 +60,11 @@ class AdminPanelProvider extends PanelProvider
             ->collapsibleNavigationGroups()
             ->login()
             ->profile(EditProfile::class)
+            // Optional: each admin can turn on a login code sent to their email from their profile.
+            ->multiFactorAuthentication([
+                EmailAuthentication::make()
+                    ->codeNotification(AdminLoginCodeNotification::class),
+            ])
             ->colors([
                 'primary' => Color::hex('#14a094'),
                 'info' => Color::hex('#6d55d9'),
