@@ -25,12 +25,14 @@ class AssessmentSubmission extends Model implements HasMedia
         'recommendations',
         'diagnosed_severity_level',
         'report_published_at',
+        'report_updated_at',
         'attempt_number',
         'performance_accuracy',
     ];
 
     protected $casts = [
         'report_published_at' => 'datetime',
+        'report_updated_at' => 'datetime',
         'status' => AssessmentSubmissionStatusEnum::class,
         'diagnosed_severity_level' => AutismLevelEnum::class,
     ];
@@ -94,6 +96,16 @@ class AssessmentSubmission extends Model implements HasMedia
         ]);
 
         $this->child?->parent?->notify(new ReportPublishedNotification($this));
+    }
+
+    /**
+     * Records that a published report was edited and tells the parent the report in the app changed.
+     */
+    public function notifyReportUpdated(): void
+    {
+        $this->update(['report_updated_at' => now()]);
+
+        $this->child?->parent?->notify(new ReportPublishedNotification($this, isUpdate: true));
     }
 
     /**

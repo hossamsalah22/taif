@@ -117,6 +117,7 @@ class AdminWorkflowTest extends TestCase
                         'child_id' => (string) $submission->child_id,
                         'report_url' => route('api.reports.show', ['child' => $submission->child_id, 'submission' => $submission->id]),
                         'report_path' => route('api.reports.show', ['child' => $submission->child_id, 'submission' => $submission->id], absolute: false),
+                        'is_update' => '0',
                     ];
             }
         );
@@ -247,6 +248,73 @@ class AdminWorkflowTest extends TestCase
         $submission->refresh();
         $this->assertSame('<p>Notes from the edit page.</p>', $submission->specialist_notes);
         $this->assertSame(AssessmentSubmissionStatusEnum::REVIEWED, $submission->status);
+    }
+
+    public function test_editing_a_published_report_notifies_the_parent_that_it_was_updated(): void
+    {
+        Notification::fake();
+        $submission = $this->createSubmission('published');
+        $submission->update(['specialist_notes' => '<p>First version of the report notes.</p>', 'report_published_at' => now()->subDay()]);
+
+        Livewire::test(EditAssessmentSubmission::class, ['record' => $submission->id])
+            ->assertSee(__('This report is already published. Saving changes updates it in the parent app and notifies the parent.'))
+            ->assertSee(__('Save and notify parent'))
+            ->fillForm(['specialist_notes' => '<p>Second version with more detail.</p>'])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified(__('Report updated and the parent was notified'));
+
+        $submission->refresh();
+        $this->assertSame(AssessmentSubmissionStatusEnum::PUBLISHED, $submission->status);
+        $this->assertNotNull($submission->report_updated_at);
+
+        Notification::assertSentTo(
+            $submission->child->parent,
+            ReportPublishedNotification::class,
+            function (ReportPublishedNotification $notification, array $channels, object $notifiable) use ($submission): bool {
+                $data = $notification->toArray($notifiable);
+                $push = $notification->toFcm($notifiable)->toArray();
+
+                return $notification->isUpdate
+                    && $data['is_update'] === true
+                    && $data['submission_id'] === $submission->id
+                    && $data['message'] === __(ReportPublishedNotification::UPDATED_MESSAGE)
+                    && $push['notification']['title'] === __('Assessment Report Updated')
+                    && $push['data']['is_update'] === '1'
+                    && $push['data']['type'] === ReportPublishedNotification::TYPE;
+            }
+        );
+
+        Livewire::test(ViewAssessmentSubmission::class, ['record' => $submission->id])
+            ->assertSee(__('Last updated after publishing'));
+    }
+
+    public function test_saving_a_published_report_without_changes_does_not_notify(): void
+    {
+        Notification::fake();
+        $submission = $this->createSubmission('published');
+        $submission->update(['specialist_notes' => '<p>Final report notes for the parent.</p>', 'diagnosed_severity_level' => AutismLevelEnum::MILD]);
+
+        Livewire::test(EditAssessmentSubmission::class, ['record' => $submission->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        Notification::assertNothingSent();
+        $this->assertNull($submission->refresh()->report_updated_at);
+    }
+
+    public function test_evaluating_an_unpublished_report_does_not_notify(): void
+    {
+        Notification::fake();
+        $submission = $this->createSubmission('reviewed_with_report');
+
+        Livewire::test(EditAssessmentSubmission::class, ['record' => $submission->id])
+            ->assertDontSee(__('This report is already published. Saving changes updates it in the parent app and notifies the parent.'))
+            ->fillForm(['specialist_notes' => '<p>Notes before the report is published.</p>'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        Notification::assertNothingSent();
     }
 
     public function test_evaluation_form_starts_with_the_assessment_level_and_saves_the_diagnosed_level(): void

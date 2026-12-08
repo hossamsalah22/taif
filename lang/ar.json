@@ -1213,5 +1213,12 @@
     "Milestone Reached!": "إنجاز جديد!",
     ":child has successfully mastered :exercise in :lesson within :plan.": "أتقن :child تمرين :exercise في درس :lesson ضمن :plan.",
     "a learning plan": "خطة تعليمية",
-    "View child progress": "عرض تقدم الطفل"
+    "View child progress": "عرض تقدم الطفل",
+    "The specialist updated your child's assessment report. Tap to view the latest version.": "قام الأخصائي بتحديث تقرير تقييم طفلك. اضغط لعرض أحدث نسخة.",
+    "Assessment Report Updated": "تم تحديث تقرير التقييم",
+    "This report is already published. Saving changes updates it in the parent app and notifies the parent.": "هذا التقرير منشور بالفعل. حفظ التعديلات يحدّثه في تطبيق ولي الأمر ويرسل له إشعاراً.",
+    "Save and notify parent": "حفظ وإشعار ولي الأمر",
+    "Report updated and the parent was notified": "تم تحديث التقرير وإرسال إشعار لولي الأمر",
+    "Published At": "تاريخ النشر",
+    "Last updated after publishing": "آخر تحديث بعد النشر"
 }

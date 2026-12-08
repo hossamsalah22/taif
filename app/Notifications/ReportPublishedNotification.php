@@ -19,7 +19,12 @@ class ReportPublishedNotification extends Notification implements ShouldQueue
 
     public const MESSAGE = "Your child's screening assessment report is ready. Tap to view the official specialist analysis.";
 
-    public function __construct(public AssessmentSubmission $submission) {}
+    public const UPDATED_MESSAGE = "The specialist updated your child's assessment report. Tap to view the latest version.";
+
+    /**
+     * @param  bool  $isUpdate  The report was already published and the specialist changed it.
+     */
+    public function __construct(public AssessmentSubmission $submission, public bool $isUpdate = false) {}
 
     /**
      * Get the notification's delivery channels.
@@ -40,8 +45,9 @@ class ReportPublishedNotification extends Notification implements ShouldQueue
     {
         return [
             ...self::linkData($this->submission->child_id, $this->submission->id),
-            'message_key' => self::MESSAGE,
-            'message' => __(self::MESSAGE),
+            'is_update' => $this->isUpdate,
+            'message_key' => $this->message(),
+            'message' => __($this->message()),
         ];
     }
 
@@ -65,11 +71,19 @@ class ReportPublishedNotification extends Notification implements ShouldQueue
     public function toFcm(object $notifiable): FcmMessage
     {
         return (new FcmMessage(notification: new FcmNotification(
-            title: __('Assessment Report'),
-            body: __(self::MESSAGE),
+            title: $this->isUpdate ? __('Assessment Report Updated') : __('Assessment Report'),
+            body: __($this->message()),
         )))
             // FCM data values must be strings.
-            ->data(array_map('strval', self::linkData($this->submission->child_id, $this->submission->id)));
+            ->data(array_map('strval', [
+                ...self::linkData($this->submission->child_id, $this->submission->id),
+                'is_update' => $this->isUpdate ? '1' : '0',
+            ]));
+    }
+
+    private function message(): string
+    {
+        return $this->isUpdate ? self::UPDATED_MESSAGE : self::MESSAGE;
     }
 
     /**

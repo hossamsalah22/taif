@@ -26,6 +26,7 @@ class AssessmentReportResource extends JsonResource
             'status' => $this->status,
             'submitted_at' => $this->created_at,
             'report_published_at' => $this->report_published_at,
+            'report_updated_at' => $this->report_updated_at,
             'baseline_severity_level' => $this->child->autism_level->value ?? null,
             'diagnosed_severity_level' => $this->severityLevel()?->value,
             'diagnosed_severity_level_label' => $this->severityLevel() ? AutismLevelEnum::label($this->severityLevel()) : null,

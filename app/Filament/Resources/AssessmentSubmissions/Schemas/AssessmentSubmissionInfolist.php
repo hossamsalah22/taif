@@ -50,6 +50,14 @@ class AssessmentSubmissionInfolist
                             ->state(fn (AssessmentSubmission $record): ?AutismLevelEnum => $record->severityLevel())
                             ->formatStateUsing(fn (AutismLevelEnum $state): string => AutismLevelEnum::label($state))
                             ->badge(),
+                        TextEntry::make('report_published_at')
+                            ->label(__('Published At'))
+                            ->dateTime()
+                            ->visible(fn (AssessmentSubmission $record): bool => $record->report_published_at !== null),
+                        TextEntry::make('report_updated_at')
+                            ->label(__('Last updated after publishing'))
+                            ->dateTime()
+                            ->visible(fn (AssessmentSubmission $record): bool => $record->report_updated_at !== null),
                         TextEntry::make('strengths')
                             ->label(__('Strengths')),
                         TextEntry::make('improvements')
