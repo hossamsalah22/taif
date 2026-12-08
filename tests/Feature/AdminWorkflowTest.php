@@ -111,9 +111,11 @@ class AdminWorkflowTest extends TestCase
                     && $push['notification']['title'] === __('Assessment Report')
                     && $push['notification']['body'] === __(ReportPublishedNotification::MESSAGE)
                     && $push['data'] === [
+                        'type' => ReportPublishedNotification::TYPE,
                         'submission_id' => (string) $submission->id,
                         'child_id' => (string) $submission->child_id,
                         'report_url' => route('api.reports.show', ['child' => $submission->child_id, 'submission' => $submission->id]),
+                        'report_path' => route('api.reports.show', ['child' => $submission->child_id, 'submission' => $submission->id], absolute: false),
                     ];
             }
         );
