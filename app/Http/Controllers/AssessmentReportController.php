@@ -7,6 +7,7 @@ use App\Http\Resources\AssessmentReportResource;
 use App\Models\AssessmentSubmission;
 use App\Models\Child;
 use App\Services\PdfRenderer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AssessmentReportController extends Controller
@@ -14,31 +15,36 @@ class AssessmentReportController extends Controller
     /**
      * Fetch the assessment report for a specific submission.
      */
-    public function show(Request $request, Child $child, AssessmentSubmission $submission)
+    public function show(Request $request, Child $child, AssessmentSubmission $submission): JsonResponse
     {
-        if ($child->parent_id !== $request->user()->id || $submission->child_id !== $child->id) {
-            abort(403, 'Unauthorized access to this report.');
+        if ((int) $child->parent_id !== (int) $request->user()->id || (int) $submission->child_id !== (int) $child->id) {
+            return $this->failedResponse(__('Data Not Found'), [], 404);
         }
 
         if ($submission->status !== AssessmentSubmissionStatusEnum::PUBLISHED) {
-            abort(400, 'Report is not published yet.');
+            return $this->failedResponse(__('The report is not published yet.'), [], 400);
         }
 
         $submission->load(['assessment', 'answers.question']);
+        $report = (new AssessmentReportResource($submission))->resolve($request);
 
+        // Same envelope as every other endpoint, with "report" kept at the top for app versions that read it there.
         return response()->json([
-            'report' => new AssessmentReportResource($submission),
+            'status' => true,
+            'message' => __('Report retrieved successfully'),
+            'data' => $report,
+            'report' => $report,
         ]);
     }
 
     public function download(Request $request, Child $child, AssessmentSubmission $submission)
     {
-        if ($child->parent_id !== $request->user()->id || $submission->child_id !== $child->id) {
-            abort(403, 'Unauthorized access to this report.');
+        if ((int) $child->parent_id !== (int) $request->user()->id || (int) $submission->child_id !== (int) $child->id) {
+            return $this->failedResponse(__('Data Not Found'), [], 404);
         }
 
         if ($submission->status !== AssessmentSubmissionStatusEnum::PUBLISHED) {
-            abort(400, 'Report is not published yet.');
+            return $this->failedResponse(__('The report is not published yet.'), [], 400);
         }
 
         $pdf = PdfRenderer::fromView('reports.assessment', ['submission' => $submission]);
