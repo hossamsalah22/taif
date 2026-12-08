@@ -41,6 +41,18 @@ class ChildLearningPlanInfolist
                     ])
                     ->columns(2)
                     ->columnSpanFull(),
+
+                Section::make(__('Assessment result'))
+                    ->description(__('The assessment report this plan is based on and why its goals were chosen.'))
+                    ->schema([
+                        ...AssessmentBasisSummary::entries(),
+                        TextEntry::make('plan_rationale')
+                            ->label(__('Why this plan'))
+                            ->placeholder(__('No reason written yet'))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(3)
+                    ->columnSpanFull(),
             ]);
     }
 }

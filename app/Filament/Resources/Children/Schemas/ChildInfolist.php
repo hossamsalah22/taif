@@ -7,6 +7,7 @@ use App\Enums\ChildLearningPlanStatusEnum;
 use App\Enums\GenderEnum;
 use App\Filament\Resources\AssessmentSubmissions\AssessmentSubmissionResource;
 use App\Filament\Resources\ChildLearningPlans\ChildLearningPlanResource;
+use App\Filament\Resources\ChildLearningPlans\Schemas\AssessmentBasisSummary;
 use App\Models\Child;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -112,6 +113,21 @@ class ChildInfolist
                             ->state(fn (Child $record) => $record->currentLearningPlan()?->created_at)
                             ->dateTime()
                             ->placeholder('-'),
+                        TextEntry::make('active_plan_basis')
+                            ->label(__('Plan based on assessment report'))
+                            ->state(fn (Child $record): ?string => ($report = $record->currentLearningPlan()?->assessmentSubmission)
+                                ? AssessmentBasisSummary::label($report)
+                                : null)
+                            ->url(fn (Child $record): ?string => ($report = $record->currentLearningPlan()?->assessmentSubmission) && AssessmentSubmissionResource::canView($report)
+                                ? AssessmentSubmissionResource::getUrl('view', ['record' => $report])
+                                : null)
+                            ->color('primary')
+                            ->placeholder(__('No assessment report linked')),
+                        TextEntry::make('active_plan_rationale')
+                            ->label(__('Why this plan'))
+                            ->state(fn (Child $record): ?string => $record->currentLearningPlan()?->plan_rationale)
+                            ->placeholder('-')
+                            ->columnSpan(2),
                     ])
                     ->columns(3),
             ]);

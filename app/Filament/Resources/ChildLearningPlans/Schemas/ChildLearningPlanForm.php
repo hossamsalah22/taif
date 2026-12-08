@@ -9,7 +9,10 @@ use App\Models\ChildLearningPlan;
 use App\Models\LearningPlan;
 use Closure;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -28,7 +31,32 @@ class ChildLearningPlanForm
                     ->live()
                     ->helperText(fn (Get $get): ?string => ($level = self::childLevel($get('child_id')))
                         ? __('Severity level: :level. Only plans of the same level can be assigned.', ['level' => AutismLevelEnum::label($level)])
-                        : null),
+                        : null)
+                    ->afterStateUpdated(fn (Set $set, mixed $state) => $set('assessment_submission_id', AssessmentBasisSummary::defaultReportId($state))),
+                Select::make('assessment_submission_id')
+                    ->label(__('Plan based on assessment report'))
+                    ->options(fn (Get $get): array => AssessmentBasisSummary::reportOptions($get('child_id')))
+                    ->helperText(__("The report whose results this plan answers. The child's latest published report is chosen by default."))
+                    ->placeholder(__('No assessment report linked'))
+                    ->live()
+                    ->rules(fn (Get $get): array => [
+                        function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                            if (filled($value) && ! array_key_exists((int) $value, AssessmentBasisSummary::reportOptions($get('child_id')))) {
+                                $fail(__('Choose an evaluated assessment report of this child.'));
+                            }
+                        },
+                    ]),
+                Section::make(__('Assessment result'))
+                    ->description(__("What the plan's goals should answer, from the chosen report."))
+                    ->schema(AssessmentBasisSummary::entries(fromFormState: true))
+                    ->columns(3)
+                    ->visible(fn (Get $get): bool => filled($get('assessment_submission_id')))
+                    ->columnSpanFull(),
+                Textarea::make('plan_rationale')
+                    ->label(__('Why this plan'))
+                    ->helperText(__("Link the plan's goals to the assessment results, e.g. which goal works on which area for improvement."))
+                    ->rows(4)
+                    ->columnSpanFull(),
                 Select::make('learning_plan_id')
                     ->label(__('Learning Plan'))
                     ->required()

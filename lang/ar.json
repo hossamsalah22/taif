@@ -1220,5 +1220,17 @@
     "Save and notify parent": "حفظ وإشعار ولي الأمر",
     "Report updated and the parent was notified": "تم تحديث التقرير وإرسال إشعار لولي الأمر",
     "Published At": "تاريخ النشر",
-    "Last updated after publishing": "آخر تحديث بعد النشر"
+    "Last updated after publishing": "آخر تحديث بعد النشر",
+    "Plan based on assessment report": "الخطة مبنية على تقرير التقييم",
+    "The report whose results this plan answers. The child's latest published report is chosen by default.": "التقرير الذي تعالج الخطة نتائجه. يتم اختيار آخر تقرير منشور للطفل تلقائياً.",
+    "No assessment report linked": "لا يوجد تقرير تقييم مرتبط",
+    "Choose an evaluated assessment report of this child.": "اختر تقرير تقييم تمت مراجعته لهذا الطفل.",
+    "Assessment result": "نتيجة التقييم",
+    "What the plan's goals should answer, from the chosen report.": "ما يجب أن تعالجه أهداف الخطة، من التقرير المختار.",
+    "Why this plan": "سبب اختيار الخطة",
+    "Link the plan's goals to the assessment results, e.g. which goal works on which area for improvement.": "اربط أهداف الخطة بنتائج التقييم، مثلاً أي هدف يعالج أي نقطة تحسين.",
+    "The assessment report this plan is based on and why its goals were chosen.": "تقرير التقييم الذي بُنيت عليه الخطة وسبب اختيار أهدافها.",
+    "No reason written yet": "لم تتم كتابة السبب بعد",
+    "Assessment report": "تقرير التقييم",
+    "Report #:id": "تقرير رقم :id"
 }

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\LearningPlans\Tables;
 
 use App\Enums\AutismLevelEnum;
+use App\Filament\Resources\ChildLearningPlans\Schemas\AssessmentBasisSummary;
 use App\Models\Child;
 use App\Models\ChildLearningPlan;
 use App\Models\LearningPlan;
@@ -132,6 +133,7 @@ class LearningPlansTable
                             ChildLearningPlan::create([
                                 'child_id' => $childId,
                                 'learning_plan_id' => $record->id,
+                                'assessment_submission_id' => AssessmentBasisSummary::defaultReportId($childId),
                                 'status' => 'in_progress',
                             ]);
                         }

@@ -6,6 +6,7 @@ use App\Enums\ChildLearningPlanStatusEnum;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +25,14 @@ class ChildLearningPlan extends Model
     public function learningPlan()
     {
         return $this->belongsTo(LearningPlan::class);
+    }
+
+    /**
+     * The assessment report the specialist based this plan on.
+     */
+    public function assessmentSubmission(): BelongsTo
+    {
+        return $this->belongsTo(AssessmentSubmission::class);
     }
 
     /**
