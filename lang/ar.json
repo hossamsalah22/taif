@@ -1209,5 +1209,9 @@
     "The report is not published yet.": "التقرير لم يُنشر بعد.",
     "Report published": "تم نشر التقرير",
     "Waiting for specialist review": "بانتظار مراجعة الأخصائي",
-    "Assessment not taken yet": "لم يتم إجراء التقييم بعد"
+    "Assessment not taken yet": "لم يتم إجراء التقييم بعد",
+    "Milestone Reached!": "إنجاز جديد!",
+    ":child has successfully mastered :exercise in :lesson within :plan.": "أتقن :child تمرين :exercise في درس :lesson ضمن :plan.",
+    "a learning plan": "خطة تعليمية",
+    "View child progress": "عرض تقدم الطفل"
 }
