@@ -6,8 +6,6 @@ use App\Enums\AssessmentStatusEnum;
 use App\Enums\AutismLevelEnum;
 use App\Filament\Resources\Assessments\AssessmentResource;
 use App\Models\Assessment;
-use App\Models\Question;
-use App\Models\QuestionOption;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -66,48 +64,7 @@ class AssessmentsTable
                     ->modalHeading(__('Create New Version'))
                     ->modalDescription(__('This will create a new draft version of this assessment. The current active version will remain active until you publish the new one.'))
                     ->action(function (Assessment $record) {
-                        $newAssessment = $record->replicate(['status', 'version', 'questions_count']);
-                        $newAssessment->status = AssessmentStatusEnum::DRAFT->value;
-                        $newAssessment->version = $record->version + 1;
-                        $newAssessment->save();
-
-                        // Clone questions
-                        $record->questions->each(function (Question $question) use ($newAssessment) {
-                            $newQuestion = $question->replicate(['assessment_id']);
-                            $newQuestion->assessment_id = $newAssessment->id;
-                            $newQuestion->save();
-
-                            // Duplicate media on Question
-                            $question->getMedia('question_audio')->each(function ($media) use ($newQuestion) {
-                                $media->copy($newQuestion, 'question_audio');
-                            });
-                            $question->getMedia('question_image')->each(function ($media) use ($newQuestion) {
-                                $media->copy($newQuestion, 'question_image');
-                            });
-                            $question->getMedia('distractors')->each(function ($media) use ($newQuestion) {
-                                $media->copy($newQuestion, 'distractors');
-                            });
-                            $question->getMedia('shared_elements')->each(function ($media) use ($newQuestion) {
-                                $media->copy($newQuestion, 'shared_elements');
-                            });
-
-                            // Clone Question Options
-                            $question->options->each(function (QuestionOption $option) use ($newQuestion) {
-                                $newOption = $option->replicate(['question_id']);
-                                $newOption->question_id = $newQuestion->id;
-                                $newOption->save();
-
-                                $option->getMedia('left_element')->each(function ($media) use ($newOption) {
-                                    $media->copy($newOption, 'left_element');
-                                });
-                                $option->getMedia('right_element')->each(function ($media) use ($newOption) {
-                                    $media->copy($newOption, 'right_element');
-                                });
-                                $option->getMedia('image')->each(function ($media) use ($newOption) {
-                                    $media->copy($newOption, 'image');
-                                });
-                            });
-                        });
+                        $newAssessment = $record->copyAsNewVersion();
 
                         return redirect(AssessmentResource::getUrl('edit', ['record' => $newAssessment]));
                     }),
