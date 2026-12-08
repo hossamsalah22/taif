@@ -45,6 +45,45 @@ class AssessmentSubmission extends Model implements HasMedia
     }
 
     /**
+     * A published report sets the child's level: publishing it, or changing the diagnosed level of a published
+     * report, updates the child's profile so the app card, the report and plan assignment all use one level.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (AssessmentSubmission $submission): void {
+            if ($submission->status === AssessmentSubmissionStatusEnum::PUBLISHED
+                && ($submission->wasRecentlyCreated || $submission->wasChanged(['status', 'diagnosed_severity_level', 'report_published_at']))) {
+                $submission->syncChildLevel();
+            }
+        });
+    }
+
+    /**
+     * Copies the diagnosed level to the child when this is the child's latest published report.
+     * An older report being edited does not override a newer one.
+     */
+    public function syncChildLevel(): void
+    {
+        $child = $this->child;
+        $level = $this->severityLevel();
+
+        if (! $child || ! $level || $child->autism_level === $level) {
+            return;
+        }
+
+        $latestPublishedId = self::query()
+            ->where('child_id', $child->id)
+            ->where('status', AssessmentSubmissionStatusEnum::PUBLISHED)
+            ->orderByDesc('report_published_at')
+            ->orderByDesc('id')
+            ->value('id');
+
+        if ($latestPublishedId === $this->id) {
+            $child->update(['autism_level' => $level]);
+        }
+    }
+
+    /**
      * Makes the report visible to the parent and tells them, unless they have deleted their account.
      */
     public function publish(): void
