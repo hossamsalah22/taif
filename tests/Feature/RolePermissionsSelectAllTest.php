@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Roles\Pages\CreateRole;
+use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Models\Admin;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -61,6 +62,40 @@ class RolePermissionsSelectAllTest extends TestCase
         $total = collect($page->get('data'))->filter(fn ($value): bool => is_array($value))->flatten()->count();
 
         $page->set("data.{$field}", array_slice($permissions, 1))
+            ->assertSee(__(':selected of :total permissions selected', ['selected' => $total - 1, 'total' => $total]));
+    }
+
+    public function test_editing_a_full_role_and_unticking_one_permission_saves_it_without_that_permission(): void
+    {
+        $this->actingAs($this->createSuperAdmin());
+
+        Livewire::test(CreateRole::class)
+            ->set('data.name', 'Supervisor')
+            ->set('data.select_all', true)
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $role = Role::findByName('Supervisor', 'web');
+        $total = $role->permissions()->count();
+
+        $page = Livewire::test(EditRole::class, ['record' => $role->id])
+            ->assertSet('data.select_all', true);
+
+        [$field, $permissions] = $this->firstPermissionList($page->get('data'));
+        $removed = $permissions[0];
+
+        $page->set("data.{$field}", array_slice($permissions, 1))
+            ->assertSet('data.select_all', false)
+            ->assertSee(__(':selected of :total permissions selected', ['selected' => $total - 1, 'total' => $total]))
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $role->refresh();
+        $this->assertSame($total - 1, $role->permissions()->count());
+        $this->assertFalse($role->hasPermissionTo($removed));
+
+        Livewire::test(EditRole::class, ['record' => $role->id])
+            ->assertSet('data.select_all', false)
             ->assertSee(__(':selected of :total permissions selected', ['selected' => $total - 1, 'total' => $total]));
     }
 
