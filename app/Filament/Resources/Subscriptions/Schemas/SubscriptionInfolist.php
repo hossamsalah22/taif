@@ -45,6 +45,7 @@ class SubscriptionInfolist
                             ->placeholder(__('Free access')),
                         TextEntry::make('status')
                             ->label(__('Status'))
+                            ->state(fn (Subscription $record): SubscriptionStatusEnum => $record->currentStatus())
                             ->formatStateUsing(fn (SubscriptionStatusEnum $state): string => SubscriptionStatusEnum::label($state))
                             ->color(fn (SubscriptionStatusEnum $state): string => SubscriptionStatusEnum::color($state))
                             ->badge(),

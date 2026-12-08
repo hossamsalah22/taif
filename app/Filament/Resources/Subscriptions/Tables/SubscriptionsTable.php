@@ -40,6 +40,7 @@ class SubscriptionsTable
                     ->sortable(),
                 TextColumn::make('status')
                     ->label(__('Status'))
+                    ->state(fn (Subscription $record): SubscriptionStatusEnum => $record->currentStatus())
                     ->formatStateUsing(fn (SubscriptionStatusEnum $state): string => SubscriptionStatusEnum::label($state))
                     ->color(fn (SubscriptionStatusEnum $state): string => SubscriptionStatusEnum::color($state))
                     ->badge(),
@@ -80,7 +81,16 @@ class SubscriptionsTable
                     ->query(fn (Builder $query): Builder => $query->expiringWithin(self::ENDING_SOON_DAYS)),
                 SelectFilter::make('status')
                     ->label(__('Status'))
-                    ->options(SubscriptionStatusEnum::options()),
+                    ->options(SubscriptionStatusEnum::options())
+                    // Filters by the status shown in the list, so an ended subscription counts as expired, not active.
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        SubscriptionStatusEnum::ACTIVE->value => $query
+                            ->where('status', SubscriptionStatusEnum::ACTIVE)
+                            ->where(fn (Builder $query): Builder => $query->whereNull('expiry_date')->orWhere('expiry_date', '>=', now())),
+                        SubscriptionStatusEnum::EXPIRED->value => $query->expired(),
+                        SubscriptionStatusEnum::CANCELLED->value => $query->where('status', SubscriptionStatusEnum::CANCELLED),
+                        default => $query,
+                    }),
                 SelectFilter::make('subscription_package_id')
                     ->label(__('Package Name'))
                     ->relationship('subscriptionPackage', 'name')

@@ -36,7 +36,7 @@ class UserInfolist
                     ->schema([
                         TextEntry::make('free_subscription_status')
                             ->label(__('Free Subscription Status'))
-                            ->state(fn (User $record): ?SubscriptionStatusEnum => self::freeSubscription($record)?->status)
+                            ->state(fn (User $record): ?SubscriptionStatusEnum => self::freeSubscription($record)?->currentStatus())
                             ->formatStateUsing(
                                 fn (?SubscriptionStatusEnum $state) => $state?->value
                                         ? SubscriptionStatusEnum::label($state)

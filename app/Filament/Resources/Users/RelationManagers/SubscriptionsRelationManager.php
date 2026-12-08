@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Users\RelationManagers;
 
+use App\Enums\SubscriptionStatusEnum;
 use App\Filament\Resources\MainRelationManager;
+use App\Models\Subscription;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms;
@@ -37,7 +39,10 @@ class SubscriptionsRelationManager extends MainRelationManager
                     ->label(__('Amount Paid'))
                     ->money('SAR'),
                 TextColumn::make('status')
-                    ->label(__('Payment Status'))
+                    ->label(__('Status'))
+                    ->state(fn (Subscription $record): SubscriptionStatusEnum => $record->currentStatus())
+                    ->formatStateUsing(fn (SubscriptionStatusEnum $state): string => SubscriptionStatusEnum::label($state))
+                    ->color(fn (SubscriptionStatusEnum $state): string => SubscriptionStatusEnum::color($state))
                     ->badge(),
                 TextColumn::make('start_date')
                     ->label(__('Subscription Date'))

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 #[Guarded(['id'])]
 class Subscription extends Model
@@ -42,6 +43,48 @@ class Subscription extends Model
         return $query->where('status', SubscriptionStatusEnum::ACTIVE)
             ->where('start_date', '<=', now())
             ->where('expiry_date', '>=', now());
+    }
+
+    /**
+     * Subscriptions still marked active although their expiry date has passed.
+     */
+    public function scopeEndedButActive(Builder $query): Builder
+    {
+        return $query->where('status', SubscriptionStatusEnum::ACTIVE)
+            ->where('expiry_date', '<', now());
+    }
+
+    /**
+     * Subscriptions that are over: marked expired, or still marked active past their expiry date.
+     */
+    public function scopeExpired(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $query): Builder => $query
+            ->where('status', SubscriptionStatusEnum::EXPIRED)
+            ->orWhere(fn (Builder $query): Builder => $query->endedButActive()));
+    }
+
+    /**
+     * Marks every subscription whose expiry date has passed as expired.
+     *
+     * @return int how many were marked
+     */
+    public static function expireEnded(): int
+    {
+        return self::query()->endedButActive()->update(['status' => SubscriptionStatusEnum::EXPIRED]);
+    }
+
+    /**
+     * The status to show: an active subscription past its expiry date is expired even before
+     * the scheduled job marks it.
+     */
+    public function currentStatus(): SubscriptionStatusEnum
+    {
+        if ($this->status === SubscriptionStatusEnum::ACTIVE && filled($this->expiry_date) && Carbon::parse($this->expiry_date)->isPast()) {
+            return SubscriptionStatusEnum::EXPIRED;
+        }
+
+        return $this->status;
     }
 
     /**

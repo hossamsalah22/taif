@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\BillingCycleEnum;
-use App\Enums\SubscriptionStatusEnum;
 use Database\Factories\SubscriptionPackageFactory;
 use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -37,6 +36,6 @@ class SubscriptionPackage extends Model
      */
     public function hasActiveSubscribers(): bool
     {
-        return $this->subscriptions()->where('status', SubscriptionStatusEnum::ACTIVE)->exists();
+        return $this->subscriptions()->runningNow()->exists();
     }
 }
