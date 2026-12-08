@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AssessmentSubmissions\Schemas;
 
 use App\Enums\AutismLevelEnum;
 use App\Enums\ExerciseTypeEnum;
+use App\Filament\Resources\Children\ChildResource;
 use App\Models\AssessmentSubmission;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -19,9 +20,17 @@ class AssessmentSubmissionInfolist
             ->components([
                 Section::make(__('Header Telemetry'))
                     ->schema([
-                        TextEntry::make('child.user.name')
+                        TextEntry::make('child.name')
                             ->label(__('Child Profile'))
-                            ->weight('bold'),
+                            ->weight('bold')
+                            ->helperText(fn (AssessmentSubmission $record): ?string => $record->child?->parent?->name
+                                ? __('Parent').': '.$record->child->parent->name
+                                : null)
+                            ->url(fn (AssessmentSubmission $record): ?string => $record->child && ChildResource::canView($record->child)
+                                ? ChildResource::getUrl('view', ['record' => $record->child])
+                                : null)
+                            ->color('primary')
+                            ->placeholder('-'),
                         TextEntry::make('attempt_number')
                             ->label(__('Attempt Badge'))
                             ->prefix('#'),

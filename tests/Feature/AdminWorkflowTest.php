@@ -11,6 +11,7 @@ use App\Filament\Resources\AssessmentSubmissions\AssessmentSubmissionResource;
 use App\Filament\Resources\AssessmentSubmissions\Pages\EditAssessmentSubmission;
 use App\Filament\Resources\AssessmentSubmissions\Pages\ListAssessmentSubmissions;
 use App\Filament\Resources\AssessmentSubmissions\Pages\ViewAssessmentSubmission;
+use App\Filament\Resources\Children\ChildResource;
 use App\Filament\Resources\SupportTickets\Pages\ListSupportTickets;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Admin;
@@ -132,6 +133,18 @@ class AdminWorkflowTest extends TestCase
             ->assertNotified(__('Report Published Successfully'));
 
         $this->assertSame(AssessmentSubmissionStatusEnum::PUBLISHED, $submission->refresh()->status);
+    }
+
+    public function test_view_page_shows_the_child_profile_with_a_link(): void
+    {
+        $submission = $this->createSubmission('pending_review');
+        $child = $submission->child;
+        $child->update(['name' => 'Omar Ali']);
+
+        Livewire::test(ViewAssessmentSubmission::class, ['record' => $submission->id])
+            ->assertSee('Omar Ali')
+            ->assertSee(__('Parent').': '.$child->parent->name)
+            ->assertSee(ChildResource::getUrl('view', ['record' => $child]), escape: false);
     }
 
     public function test_view_page_with_answers_survives_a_livewire_update(): void
