@@ -126,26 +126,27 @@ class NotificationController extends Controller
     }
 
     /**
-     * Give report notifications stored before the link existed the child and report link the app needs to open them.
+     * Give report notifications the link the app needs to open them, rebuilt on every request so a link stored
+     * with an old or wrong server address, or a notification stored before the link existed, still opens.
+     * A notification whose report was deleted gets no link.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     private function withReportLink(string $type, array $data): array
     {
-        if ($type !== ReportPublishedNotification::class || isset($data['report_url']) || ! isset($data['submission_id'])) {
+        if ($type !== ReportPublishedNotification::class || ! isset($data['submission_id'])) {
             return $data;
         }
 
-        $childId = $data['child_id'] ?? AssessmentSubmission::query()->whereKey($data['submission_id'])->value('child_id');
+        $childId = AssessmentSubmission::query()->whereKey($data['submission_id'])->value('child_id');
+
+        unset($data['report_url'], $data['report_path']);
 
         if ($childId === null) {
             return $data;
         }
 
-        $data['child_id'] = $childId;
-        $data['report_url'] = ReportPublishedNotification::reportUrl($childId, $data['submission_id']);
-
-        return $data;
+        return [...$data, ...ReportPublishedNotification::linkData((int) $childId, (int) $data['submission_id'])];
     }
 }
