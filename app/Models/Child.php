@@ -64,6 +64,22 @@ class Child extends Model
     }
 
     /**
+     * Review status of the child's latest assessment, as the parent app shows it.
+     */
+    public function assessmentStatusForParent(): string
+    {
+        return $this->latestAssessmentSubmission()?->statusForParent() ?? 'not_started';
+    }
+
+    /**
+     * The level is confirmed once a specialist has published at least one report for the child.
+     */
+    public function hasConfirmedLevel(): bool
+    {
+        return $this->latestPublishedSubmission() !== null;
+    }
+
+    /**
      * The plan the child is working on, as the parent app shows it.
      */
     public function currentLearningPlan(): ?ChildLearningPlan

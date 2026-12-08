@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SubmitAssessmentRequest;
 use App\Http\Resources\User\AssessmentResource;
 use App\Models\Assessment;
+use App\Models\AssessmentSubmission;
 use App\Models\Child;
 use App\Models\Question;
 use App\Services\RewardService;
@@ -139,6 +140,10 @@ class AssessmentController extends Controller
         });
 
         return $this->successResponse(__('Assessment submitted successfully.'), [
+            'submission_id' => $submission->id,
+            'assessment_status' => $status = $submission->statusForParent(),
+            'assessment_status_label' => AssessmentSubmission::parentStatusLabel($status),
+            'is_level_confirmed' => $child->hasConfirmedLevel(),
             'unlocked_rewards' => $unlockedRewards,
         ]);
     }

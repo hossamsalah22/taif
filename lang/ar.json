@@ -1206,5 +1206,8 @@
     "Open report": "فتح التقرير",
     "No plan assigned": "لا توجد خطة معيّنة",
     "Report retrieved successfully": "تم جلب التقرير بنجاح",
-    "The report is not published yet.": "التقرير لم يُنشر بعد."
+    "The report is not published yet.": "التقرير لم يُنشر بعد.",
+    "Report published": "تم نشر التقرير",
+    "Waiting for specialist review": "بانتظار مراجعة الأخصائي",
+    "Assessment not taken yet": "لم يتم إجراء التقييم بعد"
 }

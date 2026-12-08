@@ -106,6 +106,26 @@ class AssessmentSubmission extends Model implements HasMedia
             : AssessmentSubmissionStatusEnum::REVIEWED;
     }
 
+    /**
+     * The review status as the parent app sees it: a report the specialist has not published yet is still under review.
+     */
+    public function statusForParent(): string
+    {
+        return $this->status === AssessmentSubmissionStatusEnum::PUBLISHED ? 'published' : 'pending_review';
+    }
+
+    /**
+     * App-facing label for a parent review status, including "not_started" for a child with no submission.
+     */
+    public static function parentStatusLabel(string $status): string
+    {
+        return match ($status) {
+            'published' => __('Report published'),
+            'pending_review' => __('Waiting for specialist review'),
+            default => __('Assessment not taken yet'),
+        };
+    }
+
     public function child()
     {
         return $this->belongsTo(Child::class);

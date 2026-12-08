@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\AutismLevelEnum;
 use App\Enums\GenderEnum;
 use App\Enums\SpeechStatusEnum;
+use App\Models\AssessmentSubmission;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +31,9 @@ class ChildResource extends JsonResource
             'educational_status' => $this->educational_status,
             'number_of_assessment_submissions' => $this->assessmentSubmissions->count(),
             'submission_id' => $this->assessmentSubmissions->max('id'),
+            'assessment_status' => $assessmentStatus = $this->assessmentStatusForParent(),
+            'assessment_status_label' => AssessmentSubmission::parentStatusLabel($assessmentStatus),
+            'is_level_confirmed' => $this->hasConfirmedLevel(),
         ];
     }
 }
