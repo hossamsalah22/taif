@@ -1204,5 +1204,7 @@
     "Differs from the profile level. The parent app shows this level in the report.": "يختلف عن مستوى الملف. يعرض تطبيق ولي الأمر هذا المستوى في التقرير.",
     "Not assessed yet": "لم يُقيَّم بعد",
     "Open report": "فتح التقرير",
-    "No plan assigned": "لا توجد خطة معيّنة"
+    "No plan assigned": "لا توجد خطة معيّنة",
+    "Report retrieved successfully": "تم جلب التقرير بنجاح",
+    "The report is not published yet.": "التقرير لم يُنشر بعد."
 }
