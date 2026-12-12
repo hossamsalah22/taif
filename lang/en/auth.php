@@ -26,5 +26,8 @@ return [
     'provider_not_rejected_nor_pending' => 'Provider account is not in rejected or pending state.',
     'logged_out' => 'logged out successfully',
     'code_size' => 'The verification code must be 4 digits.',
-
+    'apple_auth_failed' => 'Apple authentication failed',
+    'google_auth_failed' => 'Google authentication failed',
+    'deleted_user' => 'User deleted',
+    'blocked_user' => 'User blocked',
 ];

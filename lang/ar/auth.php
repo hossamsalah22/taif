@@ -26,5 +26,8 @@ return [
     'provider_not_rejected_nor_pending' => 'حساب مزود الخدمة ليس في حالة الرفض أو الانتظار.',
     'logged_out' => 'تم تسجيل الخروج بنجاح.',
     'code_size' => 'يجب أن يكون رمز التحقق مكون من 4 أرقام.',
-
+    'deleted_user' => 'المستخدم محذوف.',
+    'blocked_user' => 'المستخدم محظور.',
+    'apple_auth_failed' => 'فشل المصادقة مع أبل',
+    'google_auth_failed' => 'فشل المصادقة مع جوجل',
 ];
